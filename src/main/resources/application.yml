@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: db-crud-practice
+
+  datasource:
+    # Local defaults; in dev/QA/prod these come from environment variables / a secrets manager, never from Git
+    url: ${DB_URL:jdbc:mysql://localhost:3307/customer_db}
+    username: ${DB_USERNAME:app_user}
+    password: ${DB_PASSWORD:app_local_only}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+
+  jpa:
+    open-in-view: false                # don't keep DB connections open during view rendering (company default)
+    hibernate:
+      ddl-auto: validate               # Flyway owns the schema; Hibernate only checks entities match it
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+    show-sql: false                    # use the logger below instead when you want to see SQL
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,flyway
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    # Set to DEBUG to print every SQL statement Hibernate runs (very useful while practicing)
+    org.hibernate.SQL: INFO
+    # Set to TRACE to also print bind parameter values
+    org.hibernate.orm.jdbc.bind: INFO

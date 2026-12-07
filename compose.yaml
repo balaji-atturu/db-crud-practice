@@ -1,0 +1,35 @@
+# Local development infrastructure (how teams do it: one command, same for every developer)
+#   Start:  docker compose up -d
+#   Stop:   docker compose down          (data kept in the named volume)
+#   Reset:  docker compose down -v       (deletes all data -> Flyway recreates tables on next app start)
+services:
+  mysql:
+    image: mysql:8.4                      # pin the SAME major version as production (8.4 LTS), never :latest
+    container_name: crud-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_local_only}
+      MYSQL_DATABASE: customer_db         # created on first start
+      MYSQL_USER: ${MYSQL_USER:-app_user} # the app connects with a NON-root user, like in real environments
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-app_local_only}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "${MYSQL_HOST_PORT:-3307}:3306"   # host 3307 -> container 3306 (3306 is taken by the MySQL80 Windows service). DBeaver: localhost:3307
+    volumes:
+      - mysql-data:/var/lib/mysql         # data survives container restarts
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_local_only}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits:
+          memory: 1g                      # keep the laptop responsive
+
+volumes:
+  mysql-data:
